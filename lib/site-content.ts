@@ -8,7 +8,29 @@ export type OpeningHour = {
   hours: string;
 };
 
+export type GalleryPhoto = { src: string; alt: string; caption: string };
+
+export function validImageSource(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 65000 && (/^\/(?![\/\\])[^\s\\]*$/.test(value) || /^https:\/\/[^\s]+$/i.test(value) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value));
+}
+
 export type SiteContent = {
+  logoImage: string;
+  bookingQrImage: string;
+  heroImage: string;
+  studioImage: string;
+  galleryEnabled: boolean;
+  galleryTitle: string;
+  galleryText: string;
+  galleryMode: "grid" | "slideshow";
+  galleryInterval: number;
+  galleryPhotos: GalleryPhoto[];
+  studioGalleryEnabled: boolean;
+  studioGalleryTitle: string;
+  studioGalleryText: string;
+  studioGalleryMode: "grid" | "slideshow";
+  studioGalleryInterval: number;
+  studioGalleryPhotos: GalleryPhoto[];
   colorTheme: string;
   primaryColor: string;
   heroEyebrow: string;
@@ -34,6 +56,16 @@ export type SiteContent = {
   bookingUrl: string;
   address: string;
   openingHours: OpeningHour[];
+  privacyText: string;
+  imprintBusinessName: string;
+  imprintOwnerName: string;
+  imprintAddress: string;
+  imprintPhone: string;
+  imprintEmail: string;
+  imprintVatId: string;
+  imprintResponsibleName: string;
+  imprintAdditionalText: string;
+  imprintDisputeText: string;
 };
 
 export const colorPresets = [
@@ -49,6 +81,22 @@ export const colorPresets = [
 ] as const;
 
 export const defaultSiteContent: SiteContent = {
+  logoImage: "/snowthy-logo.png",
+  bookingQrImage: "/snowthy-planity-qr.jpg",
+  studioImage: "",
+  heroImage: "/snowthy-hero-background-gold-original.png",
+  galleryEnabled: true,
+  galleryTitle: "Mit Liebe zum Detail.",
+  galleryText: "Lass dich von meinen bisherigen Arbeiten inspirieren und entdecke die Ergebnisse verschiedener Behandlungen.",
+  galleryMode: "grid",
+  galleryInterval: 5,
+  galleryPhotos: [{ src: "/snowthy-gallery.png", alt: "Ausgewählte Nagelbehandlungen bei Snowthy Beauty: Lackierung, Naturnagel-Look und Gelmodellage", caption: "" }],
+  studioGalleryEnabled: true,
+  studioGalleryTitle: "Einblicke in unser Studio.",
+  studioGalleryText: "",
+  studioGalleryMode: "grid",
+  studioGalleryInterval: 5,
+  studioGalleryPhotos: [],
   colorTheme: "interior",
   primaryColor: "#B38F88",
   heroEyebrow: "Maniküre · Wimpern · Pediküre",
@@ -92,6 +140,95 @@ export const defaultSiteContent: SiteContent = {
     { day: "Samstag", hours: "09:00 – 14:00" },
     { day: "Sonntag", hours: "Geschlossen" },
   ],
+  privacyText: `1. Verantwortliche Person
+
+Snowthy Beauty
+[Vor- und Nachname der Inhaberin / vollständige Firmierung]
+Holzgartenstraße 2
+93059 Regensburg
+Deutschland
+E-Mail: [E-Mail-Adresse]
+Telefon: [Telefonnummer, sofern gewünscht]
+
+2. Aufruf unserer Website und Hosting
+
+Beim Aufruf unserer Website werden technisch erforderliche Daten verarbeitet. Dazu können insbesondere Ihre IP-Adresse, Datum und Uhrzeit des Zugriffs, aufgerufene Seiten, Browserinformationen, Betriebssystem sowie die zuvor besuchte Seite gehören.
+
+Die Verarbeitung dient der Bereitstellung unserer Website, ihrer Stabilität und Sicherheit sowie der Erkennung und Behebung technischer Fehler. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse liegt im sicheren und zuverlässigen Betrieb unseres Internetangebots.
+
+Für das Hosting und die Auslieferung der Website nutzen wir Cloudflare. Dabei kann eine Verarbeitung personenbezogener Daten außerhalb der Europäischen Union, insbesondere in den USA, stattfinden.
+
+[Vertragspartner mit vollständiger Anschrift, geltende Vereinbarung zur Auftragsverarbeitung und tatsächlich anwendbare Garantien für Drittlandübermittlungen ergänzen.]
+
+Technische Protokolldaten werden nach [tatsächliche Speicherdauer ergänzen] gelöscht, sofern eine längere Speicherung nicht zur Aufklärung eines Sicherheitsvorfalls erforderlich ist.
+
+Informationen zu den vertraglichen Datenschutzregelungen: https://www.cloudflare.com/cloudflare-customer-dpa/
+
+3. Kontaktaufnahme
+
+Wenn Sie uns per E-Mail oder telefonisch kontaktieren, verarbeiten wir die von Ihnen mitgeteilten Daten zur Bearbeitung Ihrer Anfrage. Dazu können Ihr Name, Ihre Kontaktdaten und der Inhalt Ihrer Nachricht gehören.
+
+Bei Anfragen zu einer Behandlung oder einem Termin erfolgt die Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO. Sonstige Anfragen bearbeiten wir auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse besteht in der Beantwortung Ihrer Nachricht.
+
+Wir löschen die Daten, sobald Ihre Anfrage abschließend bearbeitet wurde und keine gesetzlichen Aufbewahrungspflichten oder sonstigen rechtlichen Gründe für eine weitere Speicherung bestehen.
+
+4. Terminbuchung über Planity
+
+Unsere Website enthält Links zur externen Buchungsplattform Planity. Wenn Sie einen solchen Link anklicken, verlassen Sie unsere Website. Die anschließende Datenverarbeitung auf der Plattform richtet sich nach den dort bereitgestellten Datenschutzhinweisen.
+
+Soweit wir Ihre Buchungsdaten zur Terminplanung und Durchführung der gebuchten Leistung erhalten, verarbeiten wir insbesondere Ihren Namen, Ihre Kontaktdaten sowie Angaben zum gebuchten Termin und zur gewünschten Behandlung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+
+[Die konkrete Rolle von Planity, den Vertragspartner, den Link zu dessen Datenschutzhinweisen und die tatsächlichen Löschfristen für Buchungsdaten ergänzen.]
+
+5. Google Maps
+
+Unsere Website enthält einen externen Link zu Google Maps, über den Sie unseren Standort aufrufen können. Eine Karte ist auf unserer Website nicht eingebettet.
+
+Erst wenn Sie den Link öffnen, gelangen Sie zum Angebot von Google. Für die dortige Verarbeitung Ihrer Daten gelten die Datenschutzhinweise von Google: https://policies.google.com/privacy?hl=de
+
+6. Schriftarten von Google Fonts
+
+[Dieser Abschnitt muss vor Veröffentlichung technisch und rechtlich abschließend geklärt werden.]
+
+Die Website lädt derzeit Schriftarten über die Server von Google. Hierbei wird eine Verbindung zu Google hergestellt, wobei insbesondere Ihre IP-Adresse und technische Anfragedaten übermittelt werden können.
+
+[Zutreffenden Anbieter, Rechtsgrundlage, gegebenenfalls Einwilligungsverfahren, Speicherdauer und Garantien für Drittlandübermittlungen ergänzen. Bei Umstellung auf lokal gespeicherte Schriftarten diesen Abschnitt entsprechend ersetzen.]
+
+7. Cookies und Website-Verwaltung
+
+Für die Anmeldung im geschützten Verwaltungsbereich setzen wir das Cookie „snowthy-admin“ ein. Es dient der Authentifizierung berechtigter Administratoren und hat eine maximale Gültigkeit von acht Stunden. Beim Abmelden wird es gelöscht.
+
+Die Speicherung beziehungsweise das Auslesen erfolgt nach § 25 Abs. 2 Nr. 2 TDDDG, soweit dies für den ausdrücklich gewünschten Anmeldedienst unbedingt erforderlich ist. Die damit verbundene Verarbeitung personenbezogener Daten beruht auf Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse besteht im Schutz der Website vor unbefugten Änderungen.
+
+8. Ihre Rechte
+
+Sie haben im Rahmen der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit.
+
+Soweit eine Verarbeitung auf Ihrer Einwilligung beruht, können Sie diese jederzeit mit Wirkung für die Zukunft widerrufen. Die Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung bleibt unberührt.
+
+Wenn wir Ihre Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeiten, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, Widerspruch gegen diese Verarbeitung einlegen. Gegen eine Verarbeitung für Direktwerbung können Sie jederzeit Widerspruch einlegen.
+
+Zur Ausübung Ihrer Rechte können Sie sich über die oben genannten Kontaktdaten an uns wenden.
+
+9. Beschwerderecht
+
+Sie haben das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Für private Unternehmen in Bayern ist grundsätzlich das Bayerische Landesamt für Datenschutzaufsicht zuständig:
+
+Bayerisches Landesamt für Datenschutzaufsicht
+Promenade 18
+91522 Ansbach
+Kontakt und Beschwerdemöglichkeit: https://www.lda.bayern.de/de/beschwerde.html
+
+Stand: Oktober 2026`,
+  imprintBusinessName: "Snowthy Beauty",
+  imprintOwnerName: "",
+  imprintAddress: "Holzgartenstraße 2\n93059 Regensburg\nDeutschland",
+  imprintPhone: "",
+  imprintEmail: "",
+  imprintVatId: "",
+  imprintResponsibleName: "",
+  imprintAdditionalText: "",
+  imprintDisputeText: "Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.",
 };
 
 export function normalizeSiteContent(value: unknown): SiteContent {
@@ -100,10 +237,36 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   return {
     ...defaultSiteContent,
     ...candidate,
+    logoImage: validImageSource(candidate.logoImage) ? candidate.logoImage : defaultSiteContent.logoImage,
+    bookingQrImage: validImageSource(candidate.bookingQrImage) ? candidate.bookingQrImage : defaultSiteContent.bookingQrImage,
+    studioImage: validImageSource(candidate.studioImage) ? candidate.studioImage : "",
+    heroImage: validImageSource(candidate.heroImage) ? candidate.heroImage : defaultSiteContent.heroImage,
+    galleryEnabled: typeof candidate.galleryEnabled === "boolean" ? candidate.galleryEnabled : true,
+    galleryTitle: typeof candidate.galleryTitle === "string" ? candidate.galleryTitle : defaultSiteContent.galleryTitle,
+    galleryText: typeof candidate.galleryText === "string" ? candidate.galleryText : defaultSiteContent.galleryText,
+    galleryMode: candidate.galleryMode === "slideshow" ? "slideshow" : "grid",
+    galleryInterval: typeof candidate.galleryInterval === "number" && Number.isFinite(candidate.galleryInterval) ? Math.max(3, Math.min(15, candidate.galleryInterval)) : 5,
+    galleryPhotos: Array.isArray(candidate.galleryPhotos) ? candidate.galleryPhotos.slice(0, 12).filter((photo) => photo && validImageSource(photo.src)).map((photo) => ({ src: photo.src, alt: typeof photo.alt === "string" ? photo.alt : "", caption: typeof photo.caption === "string" ? photo.caption : "" })) : defaultSiteContent.galleryPhotos,
+    studioGalleryEnabled: typeof candidate.studioGalleryEnabled === "boolean" ? candidate.studioGalleryEnabled : true,
+    studioGalleryTitle: typeof candidate.studioGalleryTitle === "string" ? candidate.studioGalleryTitle : defaultSiteContent.studioGalleryTitle,
+    studioGalleryText: typeof candidate.studioGalleryText === "string" ? candidate.studioGalleryText : defaultSiteContent.studioGalleryText,
+    studioGalleryMode: candidate.studioGalleryMode === "slideshow" ? "slideshow" : "grid",
+    studioGalleryInterval: typeof candidate.studioGalleryInterval === "number" && Number.isFinite(candidate.studioGalleryInterval) ? Math.max(3, Math.min(15, candidate.studioGalleryInterval)) : 5,
+    studioGalleryPhotos: Array.isArray(candidate.studioGalleryPhotos) ? candidate.studioGalleryPhotos.slice(0, 12).filter((photo) => photo && validImageSource(photo.src)).map((photo) => ({ src: photo.src, alt: typeof photo.alt === "string" ? photo.alt : "", caption: typeof photo.caption === "string" ? photo.caption : "" })) : defaultSiteContent.studioGalleryPhotos,
     colorTheme: candidate.colorTheme === "custom" || colorPresets.some((preset) => preset.id === candidate.colorTheme) ? candidate.colorTheme! : defaultSiteContent.colorTheme,
     primaryColor: /^#[0-9A-Fa-f]{6}$/.test(candidate.primaryColor ?? "") ? candidate.primaryColor! : defaultSiteContent.primaryColor,
     bookingUrl: /^https:\/\//i.test(candidate.bookingUrl ?? "") ? candidate.bookingUrl! : defaultSiteContent.bookingUrl,
     address: typeof candidate.address === "string" ? candidate.address : defaultSiteContent.address,
+    privacyText: typeof candidate.privacyText === "string" ? candidate.privacyText : defaultSiteContent.privacyText,
+    imprintBusinessName: typeof candidate.imprintBusinessName === "string" ? candidate.imprintBusinessName : defaultSiteContent.imprintBusinessName,
+    imprintOwnerName: typeof candidate.imprintOwnerName === "string" ? candidate.imprintOwnerName : defaultSiteContent.imprintOwnerName,
+    imprintAddress: typeof candidate.imprintAddress === "string" ? candidate.imprintAddress : defaultSiteContent.imprintAddress,
+    imprintPhone: typeof candidate.imprintPhone === "string" ? candidate.imprintPhone : defaultSiteContent.imprintPhone,
+    imprintEmail: typeof candidate.imprintEmail === "string" ? candidate.imprintEmail : defaultSiteContent.imprintEmail,
+    imprintVatId: typeof candidate.imprintVatId === "string" ? candidate.imprintVatId : defaultSiteContent.imprintVatId,
+    imprintResponsibleName: typeof candidate.imprintResponsibleName === "string" ? candidate.imprintResponsibleName : defaultSiteContent.imprintResponsibleName,
+    imprintAdditionalText: typeof candidate.imprintAdditionalText === "string" ? candidate.imprintAdditionalText : defaultSiteContent.imprintAdditionalText,
+    imprintDisputeText: typeof candidate.imprintDisputeText === "string" ? candidate.imprintDisputeText : defaultSiteContent.imprintDisputeText,
     introParagraphs: Array.isArray(candidate.introParagraphs) ? candidate.introParagraphs.slice(0, 3).map(String) : defaultSiteContent.introParagraphs,
     services: Array.isArray(candidate.services) && candidate.services.length === 5
       ? candidate.services.map((service, index) => ({
@@ -117,5 +280,17 @@ export function normalizeSiteContent(value: unknown): SiteContent {
           hours: String(entry?.hours ?? defaultSiteContent.openingHours[index].hours),
         }))
       : defaultSiteContent.openingHours,
+  };
+}
+
+// Reuse the gallery presentation while keeping studio photos independently editable.
+export function studioGalleryContent(content: SiteContent): SiteContent {
+  return { ...content,
+    galleryEnabled: content.studioGalleryEnabled,
+    galleryTitle: content.studioGalleryTitle,
+    galleryText: content.studioGalleryText,
+    galleryMode: content.studioGalleryMode,
+    galleryInterval: content.studioGalleryInterval,
+    galleryPhotos: content.studioGalleryPhotos,
   };
 }

@@ -1,0 +1,148 @@
+"use client";
+
+import PhotoGallery from "../photo-gallery";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { studioGalleryContent, defaultSiteContent, validImageSource, type GalleryPhoto, type SiteContent } from "@/lib/site-content";
+
+async function importPhoto(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error("Bitte ein JPG-, PNG- oder WebP-Bild auswählen.");
+  if (file.size > 20 * 1024 * 1024) throw new Error("Das Originalbild darf maximal 20 MB groß sein.");
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    let size = 1600;
+    while (size >= 400) {
+      const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Bildverarbeitung ist nicht verfügbar.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.85, 0.7, 0.5]) {
+        const result = canvas.toDataURL("image/webp", quality);
+        if (result.length <= 65000) return result;
+      }
+      size = Math.floor(size * 0.75);
+    }
+    throw new Error("Dieses Bild konnte nicht verkleinert werden. Bitte einen Bildlink verwenden.");
+  } finally { bitmap.close(); }
+}
+
+function ImageInput({ value, onChange, label, onBusy, optional = false }: { optional?: boolean; value: string; onChange: (value: string) => void; label: string; onBusy: (busy: boolean) => void }) {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  return <div className="image-input">
+    {validImageSource(value) && <img className="admin-image-preview" src={value} alt={`${label} – Vorschau`} />}
+    <details className="image-link-details"><summary>Bildlink verwenden</summary><label>{label}: Bildlink<input value={value.startsWith("data:") ? "" : value} placeholder={value.startsWith("data:") ? "Hochgeladenes Foto (Link ersetzt es)" : "https://… oder /foto.jpg"} onChange={(event) => onChange(event.target.value)} /></label></details>
+    <label>{loading ? "Bild wird vorbereitet …" : "Foto vom Gerät auswählen"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={loading} onChange={async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      setLoading(true); onBusy(true); setError("");
+      try { onChange(await importPhoto(file)); } catch (cause) { setError(cause instanceof Error ? cause.message : "Bild konnte nicht geladen werden."); }
+      finally { setLoading(false); onBusy(false); }
+    }} /></label>
+    {error && <p role="alert" className="admin-error">{error}</p>}
+    {!(optional && !value) && !validImageSource(value) && <p className="admin-error">Bitte ein Foto auswählen oder einen gültigen HTTPS-Bildlink eingeben.</p>}
+  </div>;
+}
+
+type MediaEditorProps = { content: SiteContent; setContent: Dispatch<SetStateAction<SiteContent>>; onBusy: (busy: boolean) => void };
+
+export default function MediaEditor(props: MediaEditorProps) {
+  const setStudio: Dispatch<SetStateAction<SiteContent>> = (update) => props.setContent((current) => {
+    const projected = studioGalleryContent(current);
+    const next = typeof update === "function" ? update(projected) : update;
+    return { ...current,
+      studioGalleryEnabled: next.galleryEnabled,
+      studioGalleryTitle: next.galleryTitle,
+      studioGalleryText: next.galleryText,
+      studioGalleryMode: next.galleryMode,
+      studioGalleryInterval: next.galleryInterval,
+      studioGalleryPhotos: next.galleryPhotos,
+    };
+  });
+  return <>
+    {([ ["logoImage", "Logo", "Logo in Kopfzeile, Fußzeile und Impressum"], ["bookingQrImage", "Buchungs-QR-Code", "QR-Code im Terminbereich"] ] as const).map(([key, title, note]) => <section className="admin-card" key={key}>
+      <p className="admin-kicker">Website-Bilder</p><h2>{title}</h2><p>{note}</p>
+      <ImageInput label={title} value={props.content[key]} onChange={(value) => props.setContent((current) => ({ ...current, [key]: value }))} onBusy={props.onBusy} />
+      <button type="button" className="admin-secondary" onClick={() => props.setContent((current) => ({ ...current, [key]: defaultSiteContent[key] }))}>Originalbild wiederherstellen</button>
+    </section>)}
+    <section className="admin-card"><p className="admin-kicker">Studio</p><h2>Studiobild</h2>
+      <p>Ersetze die SB-Grafik im Studio-Bereich durch ein eigenes Foto.</p>
+      <ImageInput label="Studiobild" value={props.content.studioImage} optional onChange={(studioImage) => props.setContent((current) => ({ ...current, studioImage }))} onBusy={props.onBusy} />
+      {!props.content.studioImage && <p>Die originale SB-Grafik wird angezeigt.</p>}
+      {props.content.studioImage && <button type="button" className="admin-secondary" onClick={() => props.setContent((current) => ({ ...current, studioImage: "" }))}>SB-Grafik wiederherstellen</button>}
+    </section>
+    <GalleryMediaEditor {...props} />
+    <GalleryMediaEditor content={studioGalleryContent(props.content)} setContent={setStudio} onBusy={props.onBusy} studio />
+  </>;
+}
+
+function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: MediaEditorProps & { studio?: boolean }) {
+  const [uploadMessage, setUploadMessage] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const uploading = useRef(false);
+  const dropZone = useRef<HTMLDivElement>(null);
+  async function uploadFiles(files: File[]) {
+    if (uploading.current || dropZone.current?.closest("fieldset")?.disabled) return;
+    const available = 12 - content.galleryPhotos.length;
+    if (!available) { setUploadMessage("Die Galerie ist voll. Entferne zuerst ein Foto."); return; }
+    uploading.current = true;
+    onBusy(true);
+    const added: GalleryPhoto[] = [];
+    const errors: string[] = [];
+    try {
+      for (const [index, file] of files.slice(0, available).entries()) {
+        setUploadMessage(`Foto ${index + 1} von ${Math.min(files.length, available)} wird vorbereitet …`);
+        try {
+          added.push({ src: await importPhoto(file), alt: file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "), caption: "" });
+        } catch (error) { errors.push(`${file.name}: ${error instanceof Error ? error.message : "Upload fehlgeschlagen."}`); }
+      }
+      setContent((current) => ({ ...current, galleryPhotos: [...current.galleryPhotos, ...added].slice(0, 12) }));
+      setUploadMessage([`${added.length} Foto(s) hinzugefügt. Zum Übernehmen bitte speichern.`, files.length > available ? `Nur ${available} freie Plätze vorhanden.` : "", ...errors].filter(Boolean).join(" "));
+    } finally { uploading.current = false; onBusy(false); }
+  }
+  return <>
+    {!studio && <section className="admin-card"><p className="admin-kicker">Bilder</p><h2>Hintergrund im Startbereich</h2>
+      <p>Fotos werden für die Website automatisch verkleinert. Für höchste Bildqualität kannst du einen HTTPS-Bildlink verwenden.</p>
+      <ImageInput label="Hintergrund" value={content.heroImage} onChange={(heroImage) => setContent((current) => ({ ...current, heroImage }))} onBusy={onBusy} />
+      <button type="button" className="admin-secondary" onClick={() => setContent((current) => ({ ...current, heroImage: defaultSiteContent.heroImage }))}>Originalbild wiederherstellen</button>
+    </section>}
+    <section className="admin-card gallery-editor" id={studio ? "studio-galerie-bearbeiten" : "galerie-bearbeiten"}><p className="admin-kicker">{studio ? "Unter dem Studio-Bereich" : "Fotos & Diashow"}</p><h2>{studio ? "Studio-Fotogalerie" : "Deine Fotogalerie"} <span className="photo-count">{content.galleryPhotos.length} / 12</span></h2>
+      <label className="admin-check"><input type="checkbox" checked={content.galleryEnabled} onChange={(event) => setContent((current) => ({ ...current, galleryEnabled: event.target.checked }))} />Galerie anzeigen</label>
+      <label>Überschrift<input value={content.galleryTitle} onChange={(event) => setContent((current) => ({ ...current, galleryTitle: event.target.value }))} /></label>
+      <div className="gallery-layout-picker" role="group" aria-label="Galerie-Darstellung">
+        <button type="button" aria-pressed={content.galleryMode === "grid"} onClick={() => setContent((current) => ({ ...current, galleryMode: "grid" }))}><strong>▦ Fotoraster</strong><span>Alle Fotos auf einen Blick</span></button>
+        <button type="button" aria-pressed={content.galleryMode === "slideshow"} onClick={() => setContent((current) => ({ ...current, galleryMode: "slideshow" }))}><strong>▷ Diashow</strong><span>Ein Foto nach dem anderen</span></button>
+      </div><div className="admin-grid">
+      {content.galleryMode === "slideshow" && <label>Sekunden pro Foto<input type="number" min={3} max={15} value={content.galleryInterval} onChange={(event) => setContent((current) => ({ ...current, galleryInterval: Number(event.target.value) }))} /></label>}</div>
+      <div ref={dropZone} className={`gallery-dropzone${dragging ? " is-dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); void uploadFiles(Array.from(event.dataTransfer.files)); }}>
+        <strong>Fotos hierher ziehen</strong><p>Oder mehrere Fotos gleichzeitig auswählen. JPG, PNG oder WebP · bis zu 20 MB pro Originalbild.</p>
+        <label className="gallery-upload-button">+ Fotos auswählen<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={content.galleryPhotos.length >= 12} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void uploadFiles(files); }} /></label>
+      </div>
+      {uploadMessage && <p className="upload-status" role="status">{uploadMessage}</p>}
+      {!content.galleryPhotos.length && <p className="gallery-empty">Noch keine Fotos. Lade deine ersten Arbeiten hoch, um die Galerie zu gestalten.</p>}
+      <ul className="admin-photo-list" aria-label="Galeriefotos">
+        {content.galleryPhotos.map((item, index) => <li className="admin-photo-thumbnail" key={index}>
+          <img src={item.src} alt={item.alt || `Foto ${index + 1}`} />
+          <label className="photo-replace">Ersetzen<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Foto ${index + 1} ersetzen`} onChange={async (event) => {
+            const file = event.target.files?.[0]; event.target.value = "";
+            if (!file || uploading.current) return;
+            uploading.current = true; onBusy(true); setUploadMessage("Foto wird ersetzt …");
+            try {
+              const src = await importPhoto(file);
+              setContent((current) => ({ ...current, galleryPhotos: current.galleryPhotos.map((photo, i) => i === index ? { ...photo, src } : photo) }));
+              setUploadMessage("Foto ersetzt. Zum Übernehmen bitte speichern.");
+            } catch (error) { setUploadMessage(error instanceof Error ? error.message : "Foto konnte nicht ersetzt werden."); }
+            finally { uploading.current = false; onBusy(false); }
+          }} /></label>
+          <button type="button" className="photo-delete" aria-label={`Foto ${index + 1} löschen`} title="Foto löschen" onClick={() => setContent((current) => ({ ...current, galleryPhotos: current.galleryPhotos.filter((_, i) => i !== index) }))}>×</button>
+        </li>)}
+      </ul>
+      <button type="button" className="admin-secondary gallery-preview-toggle" disabled={!content.galleryPhotos.length} onClick={() => setPreview(!preview)}>{preview ? "Vorschau schließen" : "Galerie-Vorschau"}</button>
+      {preview && <div className="admin-gallery-preview"><p>Vorschau · Noch nicht gespeicherte Änderungen</p><PhotoGallery content={{ ...content, galleryEnabled: true }} id={studio ? "studio-galerie-vorschau" : "galerie-vorschau"} eyebrow={studio ? "Unser Studio in Bildern" : "Ausgewählte Arbeiten"} /></div>}
+    </section>
+  </>;
+}

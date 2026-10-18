@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { defaultSiteContent, normalizeSiteContent, type SiteContent } from "@/lib/site-content";
+import PriceListButton from "./price-list-button";
+import PhotoGallery from "./photo-gallery";
+import { studioGalleryContent, defaultSiteContent, normalizeSiteContent, type SiteContent } from "@/lib/site-content";
 
 const values = [
   ["Sorgfalt", "Jede Behandlung wird mit Ruhe, Präzision und viel Liebe zum Detail ausgeführt."],
@@ -96,14 +98,14 @@ export default function Home() {
     <main>
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Snowthy Beauty Startseite">
-          <img src="/snowthy-logo.png" alt="Snowthy Beauty" />
+          <img src={content.logoImage} alt="Snowthy Beauty" />
         </a>
         <nav aria-label="Hauptnavigation">
           <a href="#leistungen">Leistungen</a>
           <a href="#studio">Studio</a>
           <a href="#preise">Preise</a>
         </nav>
-        <a className="header-cta" href="#termin">Termin buchen</a>
+        <a className="header-cta" href={content.bookingUrl} target="_blank" rel="noopener noreferrer">Termin buchen</a>
       </header>
 
       <section className="hero" id="top">
@@ -116,7 +118,7 @@ export default function Home() {
             <a className="text-link" href="#leistungen">Leistungen entdecken <span>↘</span></a>
           </div>
         </div>
-        <div className="hero-art" aria-hidden="true">
+        <div className="hero-art" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(content.heroImage)})` }}>
           <div className="arch">
             <span className="spark spark-one">✦</span>
             <span className="spark spark-two">✧</span>
@@ -156,27 +158,15 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="gallery reveal" id="galerie" data-reveal>
-        <div className="gallery-heading">
-          <div>
-            <p className="eyebrow">Ausgewählte Arbeiten</p>
-            <h2>Mit Liebe zum<br /><em>Detail.</em></h2>
-          </div>
-          <p>Lass dich von meinen bisherigen Arbeiten inspirieren und entdecke die Ergebnisse verschiedener Behandlungen.</p>
-        </div>
-        <figure>
-          <img
-            src="/snowthy-gallery.png"
-            alt="Ausgewählte Nagelbehandlungen bei Snowthy Beauty: Lackierung, Naturnagel-Look und Gelmodellage"
-          />
-        </figure>
-      </section>
+      <PhotoGallery content={content} />
 
       <section className="studio section-pad reveal" id="studio" data-reveal>
-        <div className="studio-art" aria-hidden="true">
+        {content.studioImage ? <div className="studio-art studio-photo">
+          <img src={content.studioImage} alt="Unser Studio bei Snowthy Beauty" loading="lazy" />
+        </div> : <div className="studio-art" aria-hidden="true">
           <div className="studio-frame"><span>SB</span></div>
           <p>Ruhe · Qualität · Du</p>
-        </div>
+        </div>}
         <div className="studio-copy">
           <p className="eyebrow">{content.studioEyebrow}</p>
           <h2>{content.studioTitle}<br /><em>{content.studioAccent}</em></h2>
@@ -187,6 +177,8 @@ export default function Home() {
         </div>
       </section>
 
+      <PhotoGallery content={studioGalleryContent(content)} id="studio-galerie" eyebrow="Unser Studio in Bildern" />
+
       <section className="prices section-pad reveal" id="preise" data-reveal>
         <div>
           <p className="eyebrow">Preise & Behandlungen</p>
@@ -194,7 +186,7 @@ export default function Home() {
         </div>
         <div className="price-note">
           <p>Transparente Preise und hochwertige Leistungen – hier findest du eine Übersicht aller Behandlungen und Preise.</p>
-          <a className="button button-outline" href="#termin">Preise anfragen</a>
+          <PriceListButton />
         </div>
       </section>
 
@@ -207,7 +199,7 @@ export default function Home() {
         </div>
         <div className="booking-details">
           <a className="booking-qr" href={content.bookingUrl} target="_blank" rel="noreferrer" aria-label="Planity-Buchungsseite öffnen">
-            <img src="/snowthy-planity-qr.jpg" alt="QR-Code zur Online-Terminbuchung bei Snowthy Beauty" />
+            <img src={content.bookingQrImage} alt="QR-Code zur Online-Terminbuchung bei Snowthy Beauty" />
             <span>Scannen & Termin buchen</span>
           </a>
           <div className="booking-info">
@@ -218,15 +210,10 @@ export default function Home() {
       </section>
 
       <footer>
-        <img src="/snowthy-logo.png" alt="Snowthy Beauty" />
-        <div><a href="#leistungen">Leistungen</a><a href="#studio">Studio</a><a href="#preise">Preise</a><a href="#termin">Termin</a><a href="#impressum">Impressum</a></div>
+        <img src={content.logoImage} alt="Snowthy Beauty" />
+        <div><a href="#leistungen">Leistungen</a><a href="#studio">Studio</a><a href="#preise">Preise</a><a href="#termin">Termin</a><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></div>
         <p>© 2026 Snowthy Beauty<br />Maniküre · Wimpern · Pediküre</p>
       </footer>
-      <section className="imprint" id="impressum">
-        <h2>Impressum</h2>
-        <p>Hier findest du alle rechtlichen Informationen sowie meine Kontaktdaten.</p>
-      </section>
-
     </main>
   );
 }
