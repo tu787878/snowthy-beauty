@@ -13,7 +13,7 @@ export default function PhotoGallery({ content, id = "galerie", eyebrow = "Ausge
   const categories = galleryCategories(content.galleryPhotos);
   const selected = categories.includes(filter) ? filter : "";
   const photos = selected
-    ? content.galleryPhotos.filter(photo => photo.category?.trim() === selected)
+    ? content.galleryPhotos.filter(photo => photo.categories?.includes(selected))
     : content.galleryPhotos;
   const active = index % Math.max(1, photos.length);
   const slideshow = content.galleryMode === "slideshow";

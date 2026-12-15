@@ -123,7 +123,7 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
       </div>
       {uploadMessage && <p className="upload-status" role="status">{uploadMessage}</p>}
       {!content.galleryPhotos.length && <p className="gallery-empty">Noch keine Fotos. Lade deine ersten Arbeiten hoch, um die Galerie zu gestalten.</p>}
-      {content.galleryPhotos.length > 0 && <p>Wähle für jedes Foto eine Kategorie. Neue Kategorien legst du unter „Kategorien“ an.</p>}
+      {content.galleryPhotos.length > 0 && <p>Du kannst pro Foto mehrere Kategorien auswählen. Neue Kategorien legst du unter „Kategorien“ an.</p>}
       <ul className="admin-photo-list" aria-label="Galeriefotos">
         {content.galleryPhotos.map((item, index) => <li key={index}>
           <div className="admin-photo-thumbnail">
@@ -141,20 +141,24 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
           }} /></label>
           <button type="button" className="photo-delete" aria-label={`Foto ${index + 1} löschen`} title="Foto löschen" onClick={() => setContent((current) => ({ ...current, galleryPhotos: current.galleryPhotos.filter((_, i) => i !== index) }))}>×</button>
           </div>
-          <label className="photo-category">Kategorie
-            <select aria-label={`Kategorie für Foto ${index + 1}`}
-              value={item.category ?? ""}
-              onChange={event => {
-                const category = event.currentTarget.value;
-                setContent(current => ({
-                  ...current,
-                  galleryPhotos: current.galleryPhotos.map((photo, i) => i === index ? { ...photo, category } : photo),
-                }));
-              }}>
-              <option value="">Ohne Kategorie</option>
-              {content.categories.map(name => <option key={name}>{name}</option>)}
-            </select>
-          </label>
+          {content.categories.length > 0 && <div className="photo-categories" role="group" aria-label={`Kategorien für Foto ${index + 1}`}>
+            <strong>Kategorien</strong>
+            {content.categories.map(name => <label key={name}>
+              <input type="checkbox" checked={item.categories?.includes(name) ?? false}
+                onChange={event => {
+                  const checked = event.currentTarget.checked;
+                  setContent(current => ({
+                    ...current,
+                    galleryPhotos: current.galleryPhotos.map((photo, i) => {
+                      if (i !== index) return photo;
+                      const names = photo.categories ?? [];
+                      return { ...photo, categories: checked ? [...names, name] : names.filter(value => value !== name) };
+                    }),
+                  }));
+                }} />
+              {name}
+            </label>)}
+          </div>}
         </li>)}
       </ul>
       <button type="button" className="admin-secondary gallery-preview-toggle" disabled={!content.galleryPhotos.length} onClick={() => setPreview(!preview)}>{preview ? "Vorschau schließen" : "Galerie-Vorschau"}</button>

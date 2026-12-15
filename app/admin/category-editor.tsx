@@ -50,7 +50,7 @@ export default function CategoryEditor({ content, disabled, onChange }: Props) {
       </div>
       <ul>
         {content.categories.map(item => {
-          const count = photos.filter(photo => photo.category === item).length;
+          const count = photos.filter(photo => photo.categories?.includes(item)).length;
           return <li key={item}>
             <div><strong>{item}</strong><small>{count} {count === 1 ? "Foto" : "Fotos"}</small></div>
             <button type="button" onClick={() => edit(item)}>Bearbeiten</button>

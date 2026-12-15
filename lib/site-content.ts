@@ -8,7 +8,7 @@ export type OpeningHour = {
   hours: string;
 };
 
-export type GalleryPhoto = { src: string; alt: string; caption: string; category?: string };
+export type GalleryPhoto = { src: string; alt: string; caption: string; categories?: string[] };
 
 export function validImageSource(value: unknown): value is string {
   return typeof value === "string" && value.length <= 65000 && (/^\/(?![\/\\])[^\s\\]*$/.test(value) || /^https:\/\/[^\s]+$/i.test(value) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value));
@@ -233,28 +233,39 @@ Stand: Oktober 2026`,
   imprintDisputeText: "Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.",
 };
 
+function cleanCategories(names: unknown[]) {
+  return Array.from(new Set(names
+    .filter((name): name is string => typeof name === "string")
+    .map(name => name.trim().slice(0, 48).trim())
+    .filter(Boolean)));
+}
+
 export function galleryCategories(photos: GalleryPhoto[]) {
-  return Array.from(new Set(photos.map(photo => photo.category?.trim() || "").filter(Boolean)));
+  return cleanCategories(photos.flatMap(photo => photo.categories ?? []));
 }
 
 export function changeCategory(content: SiteContent, from: string, to: string): SiteContent {
-  const update = (photo: GalleryPhoto) => photo.category === from ? { ...photo, category: to || undefined } : photo;
+  const rename = (names: string[]) => names.map(name => name === from ? to : name).filter(Boolean);
+  const update = (photo: GalleryPhoto) => photo.categories?.includes(from)
+    ? { ...photo, categories: rename(photo.categories) }
+    : photo;
   return {
     ...content,
-    categories: content.categories.map(name => name === from ? to : name).filter(Boolean),
+    categories: rename(content.categories),
     galleryPhotos: content.galleryPhotos.map(update),
     studioGalleryPhotos: content.studioGalleryPhotos.map(update),
   };
 }
 
-function normalizePhotos(photos: GalleryPhoto[]): GalleryPhoto[] {
+function normalizePhotos(photos: (GalleryPhoto & { category?: unknown })[]): GalleryPhoto[] {
   return photos.slice(0, 12).filter(photo => photo && validImageSource(photo.src)).map(photo => {
-    const category = typeof photo.category === "string" ? photo.category.trim().slice(0, 48).trim() : "";
+    // An explicit empty list also clears any legacy single category.
+    const categories = cleanCategories(Array.isArray(photo.categories) ? photo.categories : [photo.category]);
     return {
       src: photo.src,
       alt: typeof photo.alt === "string" ? photo.alt : "",
       caption: typeof photo.caption === "string" ? photo.caption : "",
-      ...(category && { category }),
+      ...(categories.length ? { categories } : {}),
     };
   });
 }
@@ -266,10 +277,7 @@ export function normalizeSiteContent(value: unknown): SiteContent {
   const studioGalleryPhotos = Array.isArray(candidate.studioGalleryPhotos) ? normalizePhotos(candidate.studioGalleryPhotos) : defaultSiteContent.studioGalleryPhotos;
   // Import labels from photos saved before the shared category list existed.
   const names = Array.isArray(candidate.categories) ? candidate.categories : [];
-  const categories = Array.from(new Set([
-    ...names.filter(name => typeof name === "string").map(name => name.trim().slice(0, 48).trim()).filter(Boolean),
-    ...galleryCategories([...galleryPhotos, ...studioGalleryPhotos]),
-  ]));
+  const categories = cleanCategories([...names, ...galleryCategories([...galleryPhotos, ...studioGalleryPhotos])]);
   return {
     ...defaultSiteContent,
     ...candidate,

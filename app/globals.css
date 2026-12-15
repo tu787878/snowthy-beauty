@@ -238,7 +238,10 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .gallery-filters button { padding:10px 18px; border:1px solid var(--taupe); border-radius:24px; color:var(--slate); font-size:12px; cursor:pointer; overflow-wrap:anywhere; }
 .gallery-filters button:hover { background:var(--cream); }
 .gallery-filters button[aria-pressed=true] { background:var(--slate); color:var(--paper); border-color:var(--slate); }
-.admin-card .photo-category { margin:12px 0 0; }
+.photo-categories { margin-top:12px; }
+.photo-categories strong { display:block; margin-bottom:4px; color:#75635f; font-size:10px; text-transform:uppercase; letter-spacing:.12em; }
+.admin-card .photo-categories label { flex-direction:row; align-items:center; margin:0; padding:6px 0; font-size:13px; font-weight:400; color:#4a3938; letter-spacing:normal; text-transform:none; cursor:pointer; overflow-wrap:anywhere; }
+.admin-card .photo-categories input[type="checkbox"] { width:17px; height:17px; flex:none; padding:0; accent-color:#4a3938; cursor:pointer; }
 .admin-viewport [hidden] { display:none; }
 .admin-dashboard {
   height:100dvh;
@@ -285,7 +288,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   .admin-hours>div { grid-template-columns:1fr; }
   .admin-card h2 { overflow-wrap:anywhere; }
 }
-.admin-card .photo-category select { font:400 14px "Montserrat",sans-serif; letter-spacing:normal; text-transform:none; }
 .admin-card .category-editor { display:block; min-width:0; }
 .category-editor ul { margin-top:24px; }
 .category-editor li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:14px 0; border-top:1px solid #e8dfda; font-size:14px; }
