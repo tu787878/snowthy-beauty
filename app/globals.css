@@ -19,7 +19,7 @@ a { color:inherit; text-decoration:none; }
 .site-header { height:92px; padding:0 clamp(22px,5vw,80px); display:flex; align-items:center; justify-content:space-between; background:color-mix(in srgb,var(--paper) 94%,transparent); position:relative; z-index:10; border-bottom:1px solid color-mix(in srgb,var(--slate) 14%,transparent); backdrop-filter:blur(14px); transition:background-color .45s ease,border-color .45s ease; }
 .brand img { width:96px; height:76px; object-fit:cover; object-position:center; filter:brightness(0) saturate(100%) invert(58%) sepia(41%) saturate(706%) hue-rotate(358deg) brightness(92%) contrast(87%); transition:transform .45s ease; }
 .brand:hover img { transform:scale(1.04) rotate(-1deg); }
-nav { display:flex; gap:34px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+.site-header nav { display:flex; gap:34px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
 nav a, footer a { position:relative; transition:opacity .25s ease; } nav a:hover, footer a:hover { opacity:.55; }
 nav a:after { content:""; position:absolute; left:0; right:100%; bottom:-7px; height:1px; background:var(--cocoa); transition:right .3s ease; }
 nav a:hover:after { right:0; }
@@ -252,8 +252,8 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .admin-dashboard .admin-header { grid-column:1/-1; margin:0; max-width:none; align-items:center; padding:16px 24px; background:white; border-bottom:1px solid #e3d9d3; }
 .admin-header h1 { font-size:30px; line-height:1.1; }
 .admin-header .admin-kicker { margin-bottom:4px; }
-.admin-sidebar { overflow:auto; background:#fff; border-right:1px solid #e3d9d3; padding:20px 12px; }
-.admin-sidebar button { display:block; width:100%; text-align:left; padding:12px 16px; margin-bottom:3px; font-size:13px; border-radius:6px; cursor:pointer; }
+.admin-sidebar { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:3px; overflow-y:auto; background:#fff; border-right:1px solid #e3d9d3; padding:20px 12px; }
+.admin-sidebar button { display:block; width:100%; text-align:left; padding:10px 16px; line-height:20px; font-size:13px; border-radius:6px; cursor:pointer; }
 .admin-sidebar button:hover { background:#f5f0eb; }
 .admin-sidebar button[aria-current] { background:#4a3938; color:white; font-weight:600; }
 
