@@ -1,5 +1,6 @@
 "use client";
 
+import CategoryPicker from "./category-picker";
 import PhotoGallery from "../photo-gallery";
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { studioGalleryContent, defaultSiteContent, validImageSource, type GalleryPhoto, type SiteContent } from "@/lib/site-content";
@@ -86,6 +87,7 @@ export default function MediaEditor(props: MediaEditorProps & { panel: string })
 function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: MediaEditorProps & { studio?: boolean }) {
   const [uploadMessage, setUploadMessage] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [editingPhoto, setEditingPhoto] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
   const uploading = useRef(false);
   const dropZone = useRef<HTMLDivElement>(null);
@@ -141,26 +143,31 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
           }} /></label>
           <button type="button" className="photo-delete" aria-label={`Foto ${index + 1} löschen`} title="Foto löschen" onClick={() => setContent((current) => ({ ...current, galleryPhotos: current.galleryPhotos.filter((_, i) => i !== index) }))}>×</button>
           </div>
-          {content.categories.length > 0 && <div className="photo-categories" role="group" aria-label={`Kategorien für Foto ${index + 1}`}>
-            <strong>Kategorien</strong>
-            {content.categories.map(name => <label key={name}>
-              <input type="checkbox" checked={item.categories?.includes(name) ?? false}
-                onChange={event => {
-                  const checked = event.currentTarget.checked;
-                  setContent(current => ({
-                    ...current,
-                    galleryPhotos: current.galleryPhotos.map((photo, i) => {
-                      if (i !== index) return photo;
-                      const names = photo.categories ?? [];
-                      return { ...photo, categories: checked ? [...names, name] : names.filter(value => value !== name) };
-                    }),
-                  }));
-                }} />
-              {name}
-            </label>)}
-          </div>}
+          {content.categories.length > 0 && <>
+            <div className="photo-tags">
+              {item.categories?.length ? item.categories.slice(0, 2).map(name =>
+                <span key={name} title={name}>{name}</span>) : <small>Ohne Kategorie</small>}
+              {item.categories && item.categories.length > 2 && <b>+{item.categories.length - 2}</b>}
+            </div>
+            <button type="button" className="category-trigger" aria-haspopup="dialog"
+              aria-label={`Kategorien für Foto ${index + 1} ändern`} onClick={() => setEditingPhoto(index)}>
+              {item.categories?.length ? "Kategorien ändern" : "Kategorien auswählen"}
+            </button>
+          </>}
         </li>)}
       </ul>
+      {editingPhoto !== null && <CategoryPicker
+        names={content.categories} photoNumber={editingPhoto + 1}
+        initial={content.galleryPhotos[editingPhoto].categories ?? []}
+        onDismiss={() => setEditingPhoto(null)}
+        onApply={categories => {
+          setContent(current => ({
+            ...current,
+            galleryPhotos: current.galleryPhotos.map((photo, i) => i === editingPhoto ? { ...photo, categories } : photo),
+          }));
+          setEditingPhoto(null);
+        }}
+      />}
       <button type="button" className="admin-secondary gallery-preview-toggle" disabled={!content.galleryPhotos.length} onClick={() => setPreview(!preview)}>{preview ? "Vorschau schließen" : "Galerie-Vorschau"}</button>
       {preview && <div className="admin-gallery-preview"><p>Vorschau · Noch nicht gespeicherte Änderungen</p><PhotoGallery content={{ ...content, galleryEnabled: true }} id={studio ? "studio-galerie-vorschau" : "galerie-vorschau"} eyebrow={studio ? "Unser Studio in Bildern" : "Ausgewählte Arbeiten"} /></div>}
     </section>
