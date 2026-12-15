@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SiteContent } from "@/lib/site-content";
+import { galleryCategories, type SiteContent } from "@/lib/site-content";
 
 export default function PhotoGallery({ content, id = "galerie", eyebrow = "Ausgewählte Arbeiten" }: { content: SiteContent; id?: string; eyebrow?: string }) {
   const [index, setIndex] = useState(0);
@@ -9,7 +9,12 @@ export default function PhotoGallery({ content, id = "galerie", eyebrow = "Ausge
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
-  const photos = content.galleryPhotos;
+  const [filter, setFilter] = useState("");
+  const categories = galleryCategories(content.galleryPhotos);
+  const selected = categories.includes(filter) ? filter : "";
+  const photos = selected
+    ? content.galleryPhotos.filter(photo => photo.category?.trim() === selected)
+    : content.galleryPhotos;
   const active = index % Math.max(1, photos.length);
   const slideshow = content.galleryMode === "slideshow";
   useEffect(() => {
@@ -23,10 +28,18 @@ export default function PhotoGallery({ content, id = "galerie", eyebrow = "Ausge
     if (!content.galleryEnabled || !slideshow || photos.length < 2 || paused || hovered || focused || reducedMotion) return;
     const timer = window.setInterval(() => setIndex((value) => (value + 1) % photos.length), content.galleryInterval * 1000);
     return () => window.clearInterval(timer);
-  }, [content.galleryEnabled, slideshow, photos.length, content.galleryInterval, paused, hovered, focused, reducedMotion]);
+  }, [content.galleryEnabled, slideshow, selected, photos.length, content.galleryInterval, paused, hovered, focused, reducedMotion]);
   if (!content.galleryEnabled || !photos.length) return null;
   return <section className="gallery" id={id} aria-label="Fotogalerie">
     <div className="gallery-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{content.galleryTitle}</h2></div><p>{content.galleryText}</p></div>
+    {categories.length > 0 && <div className="gallery-filters" role="group" aria-label="Nach Kategorie filtern">
+      {["", ...categories].map(category => <button
+        key={category}
+        type="button"
+        aria-pressed={selected === category}
+        onClick={() => { setFilter(category); setIndex(0); }}
+      >{category || "Alle Fotos"}</button>)}
+    </div>}
     <div className={slideshow ? "photo-slideshow" : `photo-grid${photos.length === 1 ? " single-photo" : ""}`} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       {(slideshow ? [photos[active]] : photos).map((photo, photoIndex) => <figure key={slideshow ? active : photoIndex}>
         <img src={photo.src} alt={photo.alt} loading="lazy" />

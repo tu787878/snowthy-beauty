@@ -8,7 +8,7 @@ export type OpeningHour = {
   hours: string;
 };
 
-export type GalleryPhoto = { src: string; alt: string; caption: string };
+export type GalleryPhoto = { src: string; alt: string; caption: string; category?: string };
 
 export function validImageSource(value: unknown): value is string {
   return typeof value === "string" && value.length <= 65000 && (/^\/(?![\/\\])[^\s\\]*$/.test(value) || /^https:\/\/[^\s]+$/i.test(value) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value));
@@ -231,6 +231,22 @@ Stand: Oktober 2026`,
   imprintDisputeText: "Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.",
 };
 
+export function galleryCategories(photos: GalleryPhoto[]) {
+  return [...new Set(photos.map(photo => photo.category?.trim() || "").filter(Boolean))];
+}
+
+function normalizePhotos(photos: GalleryPhoto[]): GalleryPhoto[] {
+  return photos.slice(0, 12).filter(photo => photo && validImageSource(photo.src)).map(photo => {
+    const category = typeof photo.category === "string" ? photo.category.trim().slice(0, 48).trim() : "";
+    return {
+      src: photo.src,
+      alt: typeof photo.alt === "string" ? photo.alt : "",
+      caption: typeof photo.caption === "string" ? photo.caption : "",
+      ...(category && { category }),
+    };
+  });
+}
+
 export function normalizeSiteContent(value: unknown): SiteContent {
   if (!value || typeof value !== "object") return defaultSiteContent;
   const candidate = value as Partial<SiteContent>;
@@ -246,13 +262,13 @@ export function normalizeSiteContent(value: unknown): SiteContent {
     galleryText: typeof candidate.galleryText === "string" ? candidate.galleryText : defaultSiteContent.galleryText,
     galleryMode: candidate.galleryMode === "slideshow" ? "slideshow" : "grid",
     galleryInterval: typeof candidate.galleryInterval === "number" && Number.isFinite(candidate.galleryInterval) ? Math.max(3, Math.min(15, candidate.galleryInterval)) : 5,
-    galleryPhotos: Array.isArray(candidate.galleryPhotos) ? candidate.galleryPhotos.slice(0, 12).filter((photo) => photo && validImageSource(photo.src)).map((photo) => ({ src: photo.src, alt: typeof photo.alt === "string" ? photo.alt : "", caption: typeof photo.caption === "string" ? photo.caption : "" })) : defaultSiteContent.galleryPhotos,
+    galleryPhotos: Array.isArray(candidate.galleryPhotos) ? normalizePhotos(candidate.galleryPhotos) : defaultSiteContent.galleryPhotos,
     studioGalleryEnabled: typeof candidate.studioGalleryEnabled === "boolean" ? candidate.studioGalleryEnabled : true,
     studioGalleryTitle: typeof candidate.studioGalleryTitle === "string" ? candidate.studioGalleryTitle : defaultSiteContent.studioGalleryTitle,
     studioGalleryText: typeof candidate.studioGalleryText === "string" ? candidate.studioGalleryText : defaultSiteContent.studioGalleryText,
     studioGalleryMode: candidate.studioGalleryMode === "slideshow" ? "slideshow" : "grid",
     studioGalleryInterval: typeof candidate.studioGalleryInterval === "number" && Number.isFinite(candidate.studioGalleryInterval) ? Math.max(3, Math.min(15, candidate.studioGalleryInterval)) : 5,
-    studioGalleryPhotos: Array.isArray(candidate.studioGalleryPhotos) ? candidate.studioGalleryPhotos.slice(0, 12).filter((photo) => photo && validImageSource(photo.src)).map((photo) => ({ src: photo.src, alt: typeof photo.alt === "string" ? photo.alt : "", caption: typeof photo.caption === "string" ? photo.caption : "" })) : defaultSiteContent.studioGalleryPhotos,
+    studioGalleryPhotos: Array.isArray(candidate.studioGalleryPhotos) ? normalizePhotos(candidate.studioGalleryPhotos) : defaultSiteContent.studioGalleryPhotos,
     colorTheme: candidate.colorTheme === "custom" || colorPresets.some((preset) => preset.id === candidate.colorTheme) ? candidate.colorTheme! : defaultSiteContent.colorTheme,
     primaryColor: /^#[0-9A-Fa-f]{6}$/.test(candidate.primaryColor ?? "") ? candidate.primaryColor! : defaultSiteContent.primaryColor,
     bookingUrl: /^https:\/\//i.test(candidate.bookingUrl ?? "") ? candidate.bookingUrl! : defaultSiteContent.bookingUrl,

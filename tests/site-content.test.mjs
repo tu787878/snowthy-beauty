@@ -44,3 +44,16 @@ test("studio gallery is independent and older content starts with no studio phot
   assert.equal(content.studioGalleryInterval, 9);
   assert.deepEqual(content.studioGalleryPhotos, [{ src: "/studio.jpg", alt: "Studio", caption: "" }]);
 });
+
+test("photo categories survive saving and clearing in both galleries", () => {
+  const content = normalizeSiteContent({
+    galleryPhotos: [{ src: "/work.jpg", category: "  Nägel  " }, { src: "/other.jpg", category: 12 }],
+    studioGalleryPhotos: [{ src: "/studio.jpg", category: "Studio" }],
+  });
+  const saved = normalizeSiteContent(JSON.parse(JSON.stringify(content)));
+  assert.equal(saved.galleryPhotos[0].category, "Nägel");
+  assert.equal(saved.galleryPhotos[1].category, undefined);
+  assert.equal(saved.studioGalleryPhotos[0].category, "Studio");
+  saved.galleryPhotos[0].category = " ";
+  assert.equal(normalizeSiteContent(saved).galleryPhotos[0].category, undefined);
+});
