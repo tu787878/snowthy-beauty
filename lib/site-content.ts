@@ -19,6 +19,7 @@ export type SiteContent = {
   bookingQrImage: string;
   heroImage: string;
   studioImage: string;
+  categories: string[];
   galleryEnabled: boolean;
   galleryTitle: string;
   galleryText: string;
@@ -85,6 +86,7 @@ export const defaultSiteContent: SiteContent = {
   bookingQrImage: "/snowthy-planity-qr.jpg",
   studioImage: "",
   heroImage: "/snowthy-hero-background-gold-original.png",
+  categories: [],
   galleryEnabled: true,
   galleryTitle: "Mit Liebe zum Detail.",
   galleryText: "Lass dich von meinen bisherigen Arbeiten inspirieren und entdecke die Ergebnisse verschiedener Behandlungen.",
@@ -232,7 +234,17 @@ Stand: Oktober 2026`,
 };
 
 export function galleryCategories(photos: GalleryPhoto[]) {
-  return [...new Set(photos.map(photo => photo.category?.trim() || "").filter(Boolean))];
+  return Array.from(new Set(photos.map(photo => photo.category?.trim() || "").filter(Boolean)));
+}
+
+export function changeCategory(content: SiteContent, from: string, to: string): SiteContent {
+  const update = (photo: GalleryPhoto) => photo.category === from ? { ...photo, category: to || undefined } : photo;
+  return {
+    ...content,
+    categories: content.categories.map(name => name === from ? to : name).filter(Boolean),
+    galleryPhotos: content.galleryPhotos.map(update),
+    studioGalleryPhotos: content.studioGalleryPhotos.map(update),
+  };
 }
 
 function normalizePhotos(photos: GalleryPhoto[]): GalleryPhoto[] {
@@ -250,9 +262,18 @@ function normalizePhotos(photos: GalleryPhoto[]): GalleryPhoto[] {
 export function normalizeSiteContent(value: unknown): SiteContent {
   if (!value || typeof value !== "object") return defaultSiteContent;
   const candidate = value as Partial<SiteContent>;
+  const galleryPhotos = Array.isArray(candidate.galleryPhotos) ? normalizePhotos(candidate.galleryPhotos) : defaultSiteContent.galleryPhotos;
+  const studioGalleryPhotos = Array.isArray(candidate.studioGalleryPhotos) ? normalizePhotos(candidate.studioGalleryPhotos) : defaultSiteContent.studioGalleryPhotos;
+  // Import labels from photos saved before the shared category list existed.
+  const names = Array.isArray(candidate.categories) ? candidate.categories : [];
+  const categories = Array.from(new Set([
+    ...names.filter(name => typeof name === "string").map(name => name.trim().slice(0, 48).trim()).filter(Boolean),
+    ...galleryCategories([...galleryPhotos, ...studioGalleryPhotos]),
+  ]));
   return {
     ...defaultSiteContent,
     ...candidate,
+    categories,
     logoImage: validImageSource(candidate.logoImage) ? candidate.logoImage : defaultSiteContent.logoImage,
     bookingQrImage: validImageSource(candidate.bookingQrImage) ? candidate.bookingQrImage : defaultSiteContent.bookingQrImage,
     studioImage: validImageSource(candidate.studioImage) ? candidate.studioImage : "",
@@ -262,13 +283,13 @@ export function normalizeSiteContent(value: unknown): SiteContent {
     galleryText: typeof candidate.galleryText === "string" ? candidate.galleryText : defaultSiteContent.galleryText,
     galleryMode: candidate.galleryMode === "slideshow" ? "slideshow" : "grid",
     galleryInterval: typeof candidate.galleryInterval === "number" && Number.isFinite(candidate.galleryInterval) ? Math.max(3, Math.min(15, candidate.galleryInterval)) : 5,
-    galleryPhotos: Array.isArray(candidate.galleryPhotos) ? normalizePhotos(candidate.galleryPhotos) : defaultSiteContent.galleryPhotos,
+    galleryPhotos,
     studioGalleryEnabled: typeof candidate.studioGalleryEnabled === "boolean" ? candidate.studioGalleryEnabled : true,
     studioGalleryTitle: typeof candidate.studioGalleryTitle === "string" ? candidate.studioGalleryTitle : defaultSiteContent.studioGalleryTitle,
     studioGalleryText: typeof candidate.studioGalleryText === "string" ? candidate.studioGalleryText : defaultSiteContent.studioGalleryText,
     studioGalleryMode: candidate.studioGalleryMode === "slideshow" ? "slideshow" : "grid",
     studioGalleryInterval: typeof candidate.studioGalleryInterval === "number" && Number.isFinite(candidate.studioGalleryInterval) ? Math.max(3, Math.min(15, candidate.studioGalleryInterval)) : 5,
-    studioGalleryPhotos: Array.isArray(candidate.studioGalleryPhotos) ? normalizePhotos(candidate.studioGalleryPhotos) : defaultSiteContent.studioGalleryPhotos,
+    studioGalleryPhotos,
     colorTheme: candidate.colorTheme === "custom" || colorPresets.some((preset) => preset.id === candidate.colorTheme) ? candidate.colorTheme! : defaultSiteContent.colorTheme,
     primaryColor: /^#[0-9A-Fa-f]{6}$/.test(candidate.primaryColor ?? "") ? candidate.primaryColor! : defaultSiteContent.primaryColor,
     bookingUrl: /^https:\/\//i.test(candidate.bookingUrl ?? "") ? candidate.bookingUrl! : defaultSiteContent.bookingUrl,

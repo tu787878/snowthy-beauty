@@ -2,7 +2,7 @@
 
 import PhotoGallery from "../photo-gallery";
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { galleryCategories, studioGalleryContent, defaultSiteContent, validImageSource, type GalleryPhoto, type SiteContent } from "@/lib/site-content";
+import { studioGalleryContent, defaultSiteContent, validImageSource, type GalleryPhoto, type SiteContent } from "@/lib/site-content";
 
 async function importPhoto(file: File): Promise<string> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error("Bitte ein JPG-, PNG- oder WebP-Bild auswählen.");
@@ -86,7 +86,6 @@ export default function MediaEditor(props: MediaEditorProps & { panel: string })
 function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: MediaEditorProps & { studio?: boolean }) {
   const [uploadMessage, setUploadMessage] = useState("");
   const [dragging, setDragging] = useState(false);
-  const categoryList = studio ? "studio-categories" : "photo-categories";
   const [preview, setPreview] = useState(false);
   const uploading = useRef(false);
   const dropZone = useRef<HTMLDivElement>(null);
@@ -124,12 +123,7 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
       </div>
       {uploadMessage && <p className="upload-status" role="status">{uploadMessage}</p>}
       {!content.galleryPhotos.length && <p className="gallery-empty">Noch keine Fotos. Lade deine ersten Arbeiten hoch, um die Galerie zu gestalten.</p>}
-      {content.galleryPhotos.length > 0 && <>
-        <p>Kategorie eingeben oder auswählen. Leer lassen für Fotos ohne Kategorie.</p>
-        <datalist id={categoryList}>
-          {galleryCategories(content.galleryPhotos).map(name => <option key={name} value={name} />)}
-        </datalist>
-      </>}
+      {content.galleryPhotos.length > 0 && <p>Wähle für jedes Foto eine Kategorie. Neue Kategorien legst du unter „Kategorien“ an.</p>}
       <ul className="admin-photo-list" aria-label="Galeriefotos">
         {content.galleryPhotos.map((item, index) => <li key={index}>
           <div className="admin-photo-thumbnail">
@@ -148,15 +142,18 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
           <button type="button" className="photo-delete" aria-label={`Foto ${index + 1} löschen`} title="Foto löschen" onClick={() => setContent((current) => ({ ...current, galleryPhotos: current.galleryPhotos.filter((_, i) => i !== index) }))}>×</button>
           </div>
           <label className="photo-category">Kategorie
-            <input list={categoryList} aria-label={`Kategorie für Foto ${index + 1}`}
-              placeholder="Ohne Kategorie" maxLength={48} value={item.category ?? ""}
+            <select aria-label={`Kategorie für Foto ${index + 1}`}
+              value={item.category ?? ""}
               onChange={event => {
                 const category = event.currentTarget.value;
                 setContent(current => ({
                   ...current,
                   galleryPhotos: current.galleryPhotos.map((photo, i) => i === index ? { ...photo, category } : photo),
                 }));
-              }} />
+              }}>
+              <option value="">Ohne Kategorie</option>
+              {content.categories.map(name => <option key={name}>{name}</option>)}
+            </select>
           </label>
         </li>)}
       </ul>

@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await readFile(new URL("../lib/site-content.ts", import.meta.url), "utf8");
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } });
-const { normalizeSiteContent, defaultSiteContent, validImageSource } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+const { changeCategory, normalizeSiteContent, defaultSiteContent, validImageSource } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("older saved content retains default background and gallery", () => {
   const content = normalizeSiteContent({ heroTitle: "Existing title" });
@@ -56,4 +56,30 @@ test("photo categories survive saving and clearing in both galleries", () => {
   assert.equal(saved.studioGalleryPhotos[0].category, "Studio");
   saved.galleryPhotos[0].category = " ";
   assert.equal(normalizeSiteContent(saved).galleryPhotos[0].category, undefined);
+});
+
+test("shared categories retain unused names and import existing photo labels", () => {
+  const saved = normalizeSiteContent({
+    categories: ["  Neu ", null, "Neu", "", 4],
+    galleryPhotos: [{ src: "/work.jpg", category: "Gel" }],
+    studioGalleryPhotos: [{ src: "/room.jpg", category: "Studio" }],
+  });
+  assert.deepEqual(normalizeSiteContent(saved).categories, ["Neu", "Gel", "Studio"]);
+});
+
+test("renaming and deleting a shared category updates both galleries without removing photos", () => {
+  const saved = normalizeSiteContent({
+    galleryPhotos: [{ src: "/work.jpg", category: "Gel" }, { src: "/b.jpg", category: "B" }],
+    studioGalleryPhotos: [{ src: "/room.jpg", category: "Gel" }],
+  });
+  const renamed = changeCategory(saved, "Gel", "Nägel");
+  assert.deepEqual(renamed.categories, ["Nägel", "B"]);
+  assert.equal(renamed.galleryPhotos[0].category, "Nägel");
+  assert.equal(renamed.studioGalleryPhotos[0].category, "Nägel");
+  const deleted = normalizeSiteContent(changeCategory(renamed, "Nägel", ""));
+  assert.deepEqual(deleted.categories, ["B"]);
+  assert.deepEqual(deleted.galleryPhotos.map(p => p.src), ["/work.jpg", "/b.jpg"]);
+  assert.equal(deleted.galleryPhotos[0].category, undefined);
+  assert.equal(deleted.studioGalleryPhotos[0].src, "/room.jpg");
+  assert.equal(deleted.studioGalleryPhotos[0].category, undefined);
 });

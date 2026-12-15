@@ -256,7 +256,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .admin-sidebar button { display:block; width:100%; text-align:left; padding:12px 16px; margin-bottom:3px; font-size:13px; border-radius:6px; cursor:pointer; }
 .admin-sidebar button:hover { background:#f5f0eb; }
 .admin-sidebar button[aria-current] { background:#4a3938; color:white; font-weight:600; }
-.admin-sidebar select { display:none; }
+
 .admin-dashboard .admin-editor { margin:0; padding:0; max-width:none; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); gap:0; }
 .admin-viewport { overflow:auto; padding:24px max(24px,calc((100% - 1040px)/2)); }
 .admin-viewport > section:not([hidden]) + section:not([hidden]) { margin-top:18px; }
@@ -266,18 +266,40 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   .admin-card legend { float:none; }
 }
 @media(max-width:760px) {
-  .admin-dashboard { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr); }
+  .admin-dashboard { grid-template-columns:clamp(110px,24vw,164px) minmax(0,1fr); }
   .admin-dashboard .admin-header { flex-direction:row; padding:10px 14px; gap:8px; }
   .admin-header h1 { display:none; }
   .admin-header .admin-kicker { margin:0; }
   .admin-header .admin-secondary { min-height:34px; padding:0 8px; font-size:8px; letter-spacing:.04em; }
   .admin-header>div:last-child { flex-wrap:nowrap; gap:4px; white-space:nowrap; }
-  .admin-sidebar { padding:8px 14px; }
-  .admin-sidebar button { display:none; }
-  .admin-sidebar select { display:block; width:100%; padding:10px; background:#f5f0eb; font-size:16px; }
-  .admin-viewport { padding:12px; }
+  .admin-sidebar { padding:8px 4px; }
+  .admin-sidebar button { padding:13px 6px; font-size:11px; overflow-wrap:anywhere; }
+  .admin-viewport { padding:8px; }
+  .admin-viewport .admin-card { padding:16px 12px; min-width:0; overflow-wrap:anywhere; }
+  .admin-viewport .admin-card h2 { font-size:26px; flex-wrap:wrap; gap:4px; }
+  .admin-dashboard .admin-savebar { flex-wrap:wrap; }
+  .admin-viewport fieldset, .admin-photo-list li, .admin-viewport label { min-width:0; }
+  .admin-viewport .admin-secondary { padding:8px; text-align:center; }
   .admin-dashboard .admin-savebar { padding:8px 12px; gap:8px; }
   .admin-dashboard .admin-primary { padding:0 12px; }
   .admin-hours>div { grid-template-columns:1fr; }
   .admin-card h2 { overflow-wrap:anywhere; }
+}
+.admin-card .photo-category select { font:400 14px "Montserrat",sans-serif; letter-spacing:normal; text-transform:none; }
+.admin-card .category-editor { display:block; min-width:0; }
+.category-editor ul { margin-top:24px; }
+.category-editor li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:14px 0; border-top:1px solid #e8dfda; font-size:14px; }
+.category-editor li div { flex:1 1 160px; overflow-wrap:anywhere; }
+.category-editor small { display:block; color:#75635f; }
+.category-editor li button { font-size:12px; padding:10px 0; cursor:pointer; text-decoration:underline; text-underline-offset:4px; }
+.category-editor p { margin-bottom:12px; font-size:12px; }
+@media(max-width:540px) {
+  .gallery-layout-picker { grid-template-columns:minmax(0,1fr); }
+  .gallery-dropzone { padding:18px 8px; }
+  .admin-card .gallery-upload-button { padding:14px 8px; }
+  .admin-dashboard .admin-primary { width:100%; padding:8px; }
+  .admin-color .palette-option { grid-template-columns:minmax(0,1fr) 16px; gap:6px; }
+  .admin-color .palette-swatches { grid-column:1/-1; }
+  .admin-dashboard .admin-header { padding:8px; }
+  .admin-dashboard .admin-header .admin-kicker { font-size:8px; letter-spacing:.08em; }
 }

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import PriceListEditor from "./price-list-editor";
+import CategoryEditor from "./category-editor";
 import MediaEditor from "./media-editor";
 import { validImageSource, colorPresets, defaultSiteContent, normalizeSiteContent, type SiteContent } from "@/lib/site-content";
 
@@ -121,7 +122,7 @@ export default function AdminEditor({ initiallyAuthenticated }: { initiallyAuthe
   ] as const;
 
   const mediaPanels = ["Galerie", "Studio-Galerie", "Website-Bilder"];
-  const panels = [...mediaPanels, "Preisliste", "Design", ...groups.map(([name]) => name), "Impressum", "Datenschutz"];
+  const panels = ["Galerie", "Studio-Galerie", "Kategorien", "Website-Bilder", "Preisliste", "Design", ...groups.map(([name]) => name), "Impressum", "Datenschutz"];
 
   return <main className="admin-shell admin-dashboard">
     <header className="admin-header">
@@ -131,12 +132,13 @@ export default function AdminEditor({ initiallyAuthenticated }: { initiallyAuthe
     <nav className="admin-sidebar" aria-label="Website bearbeiten">
       {panels.map(name => <button key={name} type="button" aria-current={panel === name ? "page" : undefined}
         onClick={() => openPanel(name)}>{name}</button>)}
-      <select aria-label="Bereich auswählen" value={panel} onChange={event => openPanel(event.target.value)}>
-        {panels.map(name => <option key={name}>{name}</option>)}
-      </select>
     </nav>
     <form className="admin-editor" noValidate onSubmit={save} onChange={() => setMessage("")}>
       <div className="admin-viewport" ref={viewport}>
+      <div hidden={panel !== "Kategorien"}>
+        <CategoryEditor content={content} disabled={!loaded || busy || uploads > 0}
+          onChange={next => { setContent(next); setMessage("Zum Veröffentlichen bitte Änderungen speichern."); }} />
+      </div>
       <div hidden={panel !== "Preisliste"}><PriceListEditor /></div>
       <fieldset hidden={!mediaPanels.includes(panel)} className="media-editor-fields" disabled={!loaded || busy || uploads > 0}><MediaEditor panel={panel} content={content} setContent={setContent} onBusy={(value) => setUploads((count) => count + (value ? 1 : -1))} /></fieldset>
       <section hidden={panel !== "Design"} className="admin-card admin-color">
