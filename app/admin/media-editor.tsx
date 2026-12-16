@@ -13,24 +13,37 @@ async function importPhoto(file: File): Promise<string> {
   } catch {
     throw new Error("Der Browser konnte dieses Foto nicht öffnen. Prüfe die Datei oder versuche es mit einer kleineren Kopie.");
   }
+  const canvas = document.createElement("canvas");
   try {
-    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Bildverarbeitung ist nicht verfügbar.");
+    // Keep transparency for formats that can contain it.
+    const fallbackFormat = file.type === "image/jpeg" ? "image/jpeg" : "image/png";
+    let format = "image/webp";
     let size = 1600;
-    while (size >= 200) {
+    while (size >= 80) {
       const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Bildverarbeitung ist nicht verfügbar.");
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.85, 0.7, 0.5]) {
-        const result = canvas.toDataURL("image/webp", quality);
+        let result = canvas.toDataURL(format, quality);
+        // Browsers can silently return PNG when WebP encoding is unavailable.
+        if (format === "image/webp" && !result.startsWith("data:image/webp;")) {
+          format = fallbackFormat;
+          if (!result.startsWith(`data:${format};`)) result = canvas.toDataURL(format, quality);
+        }
         if (validImageSource(result)) return result;
+        if (format === "image/png" || result.startsWith("data:image/png;")) break;
       }
       size = Math.floor(size * 0.75);
     }
     throw new Error("Dieses Foto konnte nicht ausreichend verkleinert werden. Bitte versuche es mit einer kleineren Kopie.");
-  } finally { bitmap.close(); }
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+    bitmap.close();
+  }
 }
 
 function ImageInput({ value, onChange, label, onBusy, optional = false }: { optional?: boolean; value: string; onChange: (value: string) => void; label: string; onBusy: (busy: boolean) => void }) {
