@@ -7,25 +7,29 @@ import { studioGalleryContent, defaultSiteContent, validImageSource, type Galler
 
 async function importPhoto(file: File): Promise<string> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error("Bitte ein JPG-, PNG- oder WebP-Bild auswählen.");
-  if (file.size > 20 * 1024 * 1024) throw new Error("Das Originalbild darf maximal 20 MB groß sein.");
-  const bitmap = await createImageBitmap(file);
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("Der Browser konnte dieses Foto nicht öffnen. Prüfe die Datei oder versuche es mit einer kleineren Kopie.");
+  }
   try {
     const canvas = document.createElement("canvas");
     let size = 1600;
-    while (size >= 400) {
+    while (size >= 200) {
       const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Bildverarbeitung ist nicht verfügbar.");
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.85, 0.7, 0.5]) {
         const result = canvas.toDataURL("image/webp", quality);
-        if (result.length <= 65000) return result;
+        if (validImageSource(result)) return result;
       }
       size = Math.floor(size * 0.75);
     }
-    throw new Error("Dieses Bild konnte nicht verkleinert werden. Bitte einen Bildlink verwenden.");
+    throw new Error("Dieses Foto konnte nicht ausreichend verkleinert werden. Bitte versuche es mit einer kleineren Kopie.");
   } finally { bitmap.close(); }
 }
 
@@ -106,8 +110,8 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
           added.push({ src: await importPhoto(file), alt: file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "), caption: "" });
         } catch (error) { errors.push(`${file.name}: ${error instanceof Error ? error.message : "Upload fehlgeschlagen."}`); }
       }
-      setContent((current) => ({ ...current, galleryPhotos: [...current.galleryPhotos, ...added].slice(0, 12) }));
-      setUploadMessage([`${added.length} Foto(s) hinzugefügt. Zum Übernehmen bitte speichern.`, files.length > available ? `Nur ${available} freie Plätze vorhanden.` : "", ...errors].filter(Boolean).join(" "));
+      if (added.length) setContent((current) => ({ ...current, galleryPhotos: [...current.galleryPhotos, ...added].slice(0, 12) }));
+      setUploadMessage([added.length ? `${added.length} Foto(s) hinzugefügt. Zum Übernehmen bitte speichern.` : "", files.length > available ? `Nur ${available} freie Plätze vorhanden.` : "", ...errors].filter(Boolean).join(" "));
     } finally { uploading.current = false; onBusy(false); }
   }
   return <>
@@ -120,7 +124,7 @@ function GalleryMediaEditor({ content, setContent, onBusy, studio = false }: Med
       </div><div className="admin-grid">
       {content.galleryMode === "slideshow" && <label>Sekunden pro Foto<input type="number" min={3} max={15} value={content.galleryInterval} onChange={(event) => setContent((current) => ({ ...current, galleryInterval: Number(event.target.value) }))} /></label>}</div>
       <div ref={dropZone} className={`gallery-dropzone${dragging ? " is-dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); void uploadFiles(Array.from(event.dataTransfer.files)); }}>
-        <strong>Fotos hierher ziehen</strong><p>Oder mehrere Fotos gleichzeitig auswählen. JPG, PNG oder WebP · bis zu 20 MB pro Originalbild.</p>
+        <strong>Fotos hierher ziehen</strong><p>Oder mehrere Fotos gleichzeitig auswählen. JPG, PNG oder WebP. Fotos werden vor dem Speichern verkleinert.</p>
         <label className="gallery-upload-button">+ Fotos auswählen<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={content.galleryPhotos.length >= 12} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void uploadFiles(files); }} /></label>
       </div>
       {uploadMessage && <p className="upload-status" role="status">{uploadMessage}</p>}
